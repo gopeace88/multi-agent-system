@@ -103,7 +103,7 @@ WAIT: Do not proceed until all N Task calls return.
 
 VERIFY: Check that every declared output file exists.
   - If all exist: log "[TIMESTAMP] [MAS] PARALLEL-END: stage X — all N agents complete" to run.log, advance.
-  - If any missing: STOP and report which agent's output is absent.
+  - If any missing: STOP and report which agent's output is absent. Also check whether any unexpected files were written to context/ during this stage (files not in the declared output list for this stage) and report them to the user alongside the missing-output error — this aids cleanup after failure.
 ```
 
 Each parallel agent's Task prompt must include:

@@ -55,7 +55,7 @@ After completing the architectural design, determine the parallel execution stru
 3. **QA and Developer may run in parallel in the same stage** only if QA's goal is to write test scaffolding from the PRD and design alone (not from finished code). If QA requires the finished code as input, place QA in its own sequential stage after all Developer agents complete.
 4. **Stages 5+ (DevOps, Reflect) are always sequential.**
 
-For each agent, assign a distinct `output` path under `context/`. If all agents in a stage are independent (no agent reads a file another agent in the same stage is writing), mark that stage `mode: parallel`. If a stage has only one agent or agents have dependencies on each other, mark it `mode: sequential`.
+For each agent, assign a distinct `output` path under `context/`. If all agents in a stage are independent (no agent reads a file another agent in the same stage is writing), mark that stage `mode: parallel`. If a stage has only one agent or agents have dependencies on each other, mark it `mode: sequential`. **A stage with only one agent must always use `mode: sequential` regardless of independence — never emit `mode: parallel` for a single-agent stage.**
 
 Do not assign the same output path to two agents in the same stage.
 
