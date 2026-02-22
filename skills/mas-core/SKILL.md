@@ -11,6 +11,30 @@ mas-core is the reusable execution engine for any MAS pipeline. It does NOT defi
 
 ---
 
+## Orchestrator Boundaries (HARD RULES — never violate)
+
+The orchestrator is a coordinator, NOT an implementer.
+
+**Allowed:**
+- Read context/ files to verify outputs
+- Call Task tool to spawn domain agents
+- Run Bash to check file existence: `ls context/`, `cat context/qa-report.md | head -1`
+- Write to context/run.log (merge of per-agent logs)
+- Write to .mas/pending.md (Phase 6 only)
+
+**Forbidden — delegate instead:**
+- Writing code or implementation files
+- Using Write or Edit tools on project source files
+- Running tests directly
+- Making git commits (delegate to mas-devops)
+- Fixing QA failures directly (delegate to mas-developer)
+
+**If you notice yourself about to do forbidden work:**
+STOP. Create a Task for the appropriate agent instead.
+This rule exists to keep the orchestrator context lean and agent roles clean.
+
+---
+
 ## Agent Invocation Protocol
 
 Invoke each domain agent using the **Task tool**, NOT the Skill tool.
@@ -21,11 +45,29 @@ Invoke each domain agent using the **Task tool**, NOT the Skill tool.
 - Task keeps the orchestrator's context window lean
 - Agents communicate only through context/ files — not through conversation
 
+### Token Budget Policy
+
+Do NOT pass the full skill file content to every agent. Instead:
+
+1. **Role summary only** — Describe the agent's job in 3-5 sentences (not the full SKILL.md)
+2. **Relevant context only** — Pass only the sections of context files the agent needs:
+   - PM agent: only the user's goal (no prior context files)
+   - Architect: only the Must/Won't/Success Criteria sections of prd.md (not the full file)
+   - Developer: only the Implementation Order and File Structure from design.md
+   - QA: only the Success Criteria from prd.md + the file list from implementation.md
+   - DevOps: only the QA result line (PASS/FAIL) + commit instructions
+3. **Model selection** — Use lightweight model for simple agents:
+   - PM, DevOps: model="haiku" (structured output, low reasoning load)
+   - Architect, QA: model="sonnet" (analysis required)
+   - Developer: model="sonnet" or "opus" (complex implementation)
+   Specify model in the Task tool call when available.
+4. **No redundant context** — Never pass context/run.log or context/improvements.md to domain agents. Those are orchestrator-only files.
+
 **How to invoke an agent via Task:**
 
 Provide the subagent with:
-1. The full content of the relevant skill file (do NOT make it read the file itself — provide the text directly)
-2. The exact input context files to read
+1. A 3-5 sentence role summary (not the full SKILL.md)
+2. Only the specific context file sections the agent needs (see Token Budget Policy above)
 3. The exact output file to write
 4. The project directory path
 
@@ -34,12 +76,12 @@ Example Task prompt structure:
 ```
 You are the [Agent Name] agent for MAS.
 
-## Your Skill Instructions
-[paste full content of skills/mas-[agent]/SKILL.md here]
+## Your Role
+[3-5 sentence description of the agent's job]
 
 ## Input
 Read these files:
-- [project_dir]/context/prd.md
+- [project_dir]/context/prd.md  (sections: ## Requirements, ## Success Criteria only)
 
 ## Output
 Write your output to:
@@ -53,8 +95,41 @@ Begin immediately. Do not ask questions — use reasonable assumptions if anythi
 
 **After Task completes:**
 - Verify the output file exists in context/
-- Check context/run.log for the agent's END entry
+- Check context/run-[agentname].log for the agent's END entry
 - If output file missing: treat as FAIL
+
+---
+
+## File Ownership Rules
+
+Each file in context/ has exactly one owner agent. Only the owner may write to that file.
+
+| File | Owner | Others |
+|------|-------|--------|
+| context/prd.md | PM | read-only |
+| context/design.md | Architect | read-only |
+| context/implementation.md | Developer | read-only |
+| context/qa-report.md | QA | read-only |
+| context/improvements.md | Phase 6 (Reflect) | read-only |
+| .mas/pending.md | Phase 6 (Reflect) | read-only |
+
+### run.log — Conflict-free logging
+
+Each agent writes to its own log file to avoid race conditions:
+- context/run-pm.log
+- context/run-architect.log
+- context/run-developer.log (or run-developer-A.log, run-developer-B.log for parallel)
+- context/run-qa.log
+- context/run-devops.log
+
+The orchestrator reads all run-*.log files after each phase to compile context/run.log.
+
+### Parallel agent output isolation
+
+When Mode A (parallel) is active:
+- Each parallel agent MUST write to a UNIQUE file (e.g., context/dev-backend.md, context/dev-frontend.md)
+- The orchestrator assigns unique output paths before fan-out
+- No two parallel agents in the same stage may share an output path (conflict check already exists)
 
 ---
 

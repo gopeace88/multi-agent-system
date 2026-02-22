@@ -80,6 +80,8 @@ The PM agent reads the user's goal and produces a product requirements document.
 
 - Input: the user's goal text
 - Output: `context/prd.md` — product requirements (user stories, acceptance criteria, scope boundaries)
+- Log: `context/run-pm.log`
+- Context slice: user goal text only (no files)
 - Checkpoint: "PRD ready — continue to architecture?"
 
 ### Phase 2 — Architect
@@ -88,6 +90,8 @@ The Architect agent reads the PRD and produces a system design document.
 
 - Input: `context/prd.md`
 - Output: `context/design.md` — system architecture, component breakdown, technology choices
+- Log: `context/run-architect.log`
+- Context slice: extract from prd.md — sections "## Requirements" and "## Success Criteria" only
 - The Architect MAY include a `## Parallel Execution Plan` YAML block in `context/design.md`. If present, mas-core switches to Mode A (plan-driven parallel execution) for Phase 3 onward.
 - Checkpoint: "Architecture ready — continue to development?"
 
@@ -97,6 +101,8 @@ The Developer agent implements the feature using TDD (tests first, then implemen
 
 - Inputs: `context/prd.md`, `context/design.md`
 - Output: `context/implementation.md` — list of files created/changed, test status summary
+- Log: `context/run-developer.log` (or `run-developer-A.log`, `run-developer-B.log` for parallel agents)
+- Context slice: extract from design.md — sections "## File Structure" and "## Implementation Order" only; also pass prd.md "## Requirements ### Must" section only
 - On QA failure: re-invoked with `context/qa-report.md` appended as additional context (up to 3 total attempts)
 - Checkpoint: "Implementation ready — continue to QA?"
 
@@ -106,6 +112,8 @@ The QA agent runs the test suite and validates the implementation against the PR
 
 - Input: `context/implementation.md`
 - Output: `context/qa-report.md` — pass/fail counts, failure details, recommendation (PASS/FAIL)
+- Log: `context/run-qa.log`
+- Context slice: prd.md "## Success Criteria" + implementation.md "## Files Created" section only
 - On FAIL: triggers retry of the Developer phase (see retry_rules above)
 - Checkpoint (on PASS): "QA passed — continue to commit?"
 
@@ -115,6 +123,8 @@ The DevOps agent stages and commits all verified source files with a descriptive
 
 - Input: `context/qa-report.md`
 - Output: `context/devops-report.md` — git commit hash, message, files committed
+- Log: `context/run-devops.log`
+- Context slice: first line of qa-report.md (## Result: PASS/FAIL) only
 - Does NOT commit `context/` files
 - Checkpoint: "Code committed — continue to reflection?"
 
@@ -196,7 +206,12 @@ context/
   implementation.md   # Phase 3 output — implementation notes
   qa-report.md        # Phase 4 output — test results
   devops-report.md    # Phase 5 output — commit confirmation
-  run.log             # Append-only log of all agent invocations
+  run.log             # Append-only log compiled by orchestrator from per-agent logs
+  run-pm.log          # Phase 1 agent log
+  run-architect.log   # Phase 2 agent log
+  run-developer.log   # Phase 3 agent log (run-developer-A.log etc. for parallel)
+  run-qa.log          # Phase 4 agent log
+  run-devops.log      # Phase 5 agent log
   improvements.md     # Reflect phase output — what was changed and why
   dev-backend.md      # optional — Developer parallel sub-task output (backend)
   dev-frontend.md     # optional — Developer parallel sub-task output (frontend)

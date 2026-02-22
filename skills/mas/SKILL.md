@@ -92,10 +92,26 @@ All agents communicate through context/ files:
 - context/improvements.md — Phase 6 improvement proposals
 - .mas/pending.md        — Pending global improvements (for /mas-promote)
 
+## Agent Role Assignment
+
+If you are reading this as a Task-spawned subagent:
+- You have a specific role assigned in your Task prompt
+- Do ONLY what your role specifies
+- Write ONLY to the output file specified in your Task prompt
+- Append to your per-agent log file: context/run-[agentname].log
+- Do not read files not listed in your inputs
+- Do not modify source files outside your designated output
+
+If you are the orchestrator (running /mas directly):
+- You coordinate agents via Task tool only
+- You do NOT write code, edit source files, or implement features
+- Delegate ALL implementation to domain agents
+
 ## Agent Rules
 - Read your inputs from context/ files listed above
 - Write your output to the exact context/ file specified in your task
-- Append to context/run.log: [TIMESTAMP] [AGENT] START/END
+- Append to context/run-[agentname].log: [TIMESTAMP] [AGENT] START/END
+- The orchestrator merges per-agent logs into context/run.log after each phase
 - Never modify files outside the project directory
 - Never commit context/ to git
 
