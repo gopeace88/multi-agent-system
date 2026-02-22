@@ -20,16 +20,14 @@ Read the PRD produced by mas-pm and translate it into a concrete technical desig
 
 ## Superpowers Integration
 
-This agent uses **`superpowers:writing-plans`** to structure the technical design before writing `context/design.md`.
+이 에이전트는 Task 서브에이전트로 실행되므로 **사용자와 직접 대화하지 않습니다.**
 
-After reading `context/prd.md`, invoke the skill:
-```
-Skill tool → superpowers:writing-plans
-```
+`superpowers:writing-plans`는 사용자와 섹션별 설계 검토가 필요하므로 **이 에이전트 내에서 사용하지 않습니다.** 설계 검토는 오케스트레이터의 Phase 2 체크포인트에서 이뤄집니다.
 
-The skill ensures the design covers all requirements, identifies risks and trade-offs, and produces an unambiguous spec that Developer agents can execute without making architectural decisions.
-
-If the skill is unavailable in this session, proceed directly to Step 3 below.
+이 에이전트는 대신 다음 원칙을 내부적으로 적용합니다:
+- 모든 "Must" 요구사항이 설계에 반영되었는지 자체 검증
+- 각 컴포넌트 선택에 대한 이유(Reason)를 반드시 명시
+- 개발자 에이전트가 추가 결정 없이 바로 구현할 수 있는 수준으로 상세히 작성
 
 ## Procedure
 

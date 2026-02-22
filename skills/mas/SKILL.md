@@ -60,8 +60,58 @@ Confirm the understood goal before starting:
 이대로 시작할까요? (y / 수정: <새 목표>)
 ```
 
-- If user replies `y`: proceed to pipeline execution.
+- If user replies `y`: proceed to User Interview.
 - If user replies `수정: <새 목표>`: replace the goal with the new text and confirm again.
+
+---
+
+## User Interview (orchestrator 직접 실행 — MANDATORY)
+
+**이 단계는 오케스트레이터가 직접 사용자와 대화합니다. PM 에이전트에게 위임하지 않습니다.**
+
+서브에이전트(Task)는 사용자와 직접 대화할 수 없으므로, 파이프라인 시작 전에 오케스트레이터가 모든 인터뷰를 완료해야 합니다.
+
+### Interview Step 1 — 핵심 질문
+
+목표에서 이미 답이 명시된 항목은 제외하고, 설계에 영향을 주는 미확인 항목만 질문합니다. **AskUserQuestion 툴을 사용**하여 최대 4개 질문을 한 번에 묻습니다.
+
+**질문 후보 (답이 이미 명확하면 생략):**
+- 언어/프레임워크 선호 (없으면 Architect가 결정)
+- 대상 사용자와 실행 환경 (개인용? 서버? OS?)
+- 기존 코드베이스에 추가 vs 새 프로젝트
+- 우선순위: 빠른 완성 vs 견고함 vs 확장성
+- 필수 연동 (DB, 외부 API, 인증?)
+
+**규칙:**
+- 이미 목표에 명시된 내용은 다시 묻지 않습니다.
+- 답이 설계를 바꾸지 않는 질문은 생략합니다.
+- 4개 초과 시 두 번에 나눠 질문합니다.
+
+### Interview Step 2 — 답변 정리
+
+답변을 받은 후, `context/interview.md`에 정리합니다:
+
+```bash
+mkdir -p context
+cat > context/interview.md << 'EOF'
+# User Interview
+
+## Goal
+[confirmed goal text]
+
+## Answers
+- Language/framework: [answer or "Architect decides"]
+- Environment: [answer]
+- New project or existing: [answer]
+- Priority: [answer]
+- Integrations: [answer or "none"]
+
+## Key constraints
+[Any hard constraints that must be passed to PM agent]
+EOF
+```
+
+이 파일은 PM 에이전트의 Task 프롬프트에 전달됩니다.
 
 ---
 
@@ -131,9 +181,10 @@ grep -qxF '.claude/' .gitignore 2>/dev/null || echo '.claude/' >> .gitignore
 ```
 
 1. Run Goal Intake (above) and obtain a confirmed goal.
-2. Load the pipeline definition from **mas-sdlc**.
-3. Pass the confirmed goal text as input to Phase 1 (PM agent).
-4. Execute the pipeline using **mas-core** according to its execution engine rules.
+2. Run User Interview (above) and write `context/interview.md`.
+3. Load the pipeline definition from **mas-sdlc**.
+4. Pass the confirmed goal text **and** `context/interview.md` content as input to Phase 1 (PM agent).
+5. Execute the pipeline using **mas-core** according to its execution engine rules.
 
 That is all. All orchestration logic lives in mas-core. All pipeline structure lives in mas-sdlc.
 

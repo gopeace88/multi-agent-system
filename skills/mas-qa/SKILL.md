@@ -21,16 +21,16 @@ Independently verify that the implementation satisfies the PRD requirements. Run
 - Additional test files or appended tests (edge cases only).
 - Appended lines in `context/run.log`.
 
-## Superpowers Integration
+## 디버깅 원칙 (테스트 실패 시)
 
-This agent uses **`superpowers:systematic-debugging`** when investigating failing tests or unexpected behavior.
+외부 스킬에 위임하지 않고 아래 원칙을 직접 따릅니다:
 
-When any test fails or a success criterion cannot be verified:
-1. Invoke `superpowers:systematic-debugging` via the Skill tool.
-2. Follow its ROOT-CAUSE tracing discipline — maintain 3+ competing theories before fixing.
-3. Do NOT modify implementation files. Record the root cause in `context/qa-report.md` "Failures" section and leave fixes to the Developer.
-
-If the skill is unavailable, follow the Failure Behavior section below as a fallback.
+테스트가 실패하면:
+1. **가설 3개 이상** 세우기 — 첫 번째 가설이 맞다고 가정하지 않는다
+2. **증거 수집** — 실패 메시지, 스택 트레이스, 관련 코드를 읽는다
+3. **근본 원인 판별** — 증거로 가설을 줄인다
+4. **기록** — `context/qa-report.md`에 원인과 재현 방법을 기록한다
+5. **수정 금지** — 구현 파일을 직접 고치지 않는다. 오케스트레이터가 Developer를 재호출한다.
 
 ## Procedure
 

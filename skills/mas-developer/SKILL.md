@@ -21,16 +21,18 @@ Implement the project described in `context/prd.md` and `context/design.md` usin
 - `context/implementation.md` — implementation log (see format below).
 - Appended lines in `context/run.log`.
 
-## Superpowers Integration
+## TDD Discipline (non-negotiable)
 
-This agent uses **`superpowers:test-driven-development`** as its implementation discipline.
+이 에이전트의 구현 원칙은 **RED-GREEN-REFACTOR** 사이클입니다. 외부 스킬에 위임하지 않고 아래 규칙을 직접 따릅니다:
 
-Before starting any component, invoke the skill:
-```
-Skill tool → superpowers:test-driven-development
-```
+- **RED**: 구현 없이 실패하는 테스트를 먼저 작성한다. 테스트가 통과하면 테스트가 잘못된 것이다.
+- **GREEN**: 해당 테스트만 통과할 최소한의 코드를 작성한다. 그 이상 쓰지 않는다.
+- **REFACTOR**: 모든 테스트가 통과하는 상태에서만 정리한다.
 
-The skill enforces the RED-GREEN-REFACTOR cycle and prevents rationalizations like "I'll write tests after." If the skill is unavailable in this session, follow the TDD Rules section below as a fallback.
+합리화 금지:
+- "간단하니까 테스트 나중에" → 금지
+- "이미 머릿속에서 테스트했다" → 금지
+- "구현 먼저 하고 테스트 맞춘다" → 금지
 
 ## Procedure
 

@@ -95,6 +95,8 @@ The Architect agent reads the PRD and produces a system design document.
 - The Architect MAY include a `## Parallel Execution Plan` YAML block in `context/design.md`. If present, mas-core switches to Mode A (plan-driven parallel execution) for Phase 3 onward.
 - Checkpoint: "Architecture ready — continue to development?"
 
+**Checkpoint 역할 (오케스트레이터 담당):** Phase 2 체크포인트에서 오케스트레이터는 `context/design.md`의 핵심 내용(기술 스택, 파일 구조, 구현 순서)을 사용자에게 요약 표시하고 승인을 받습니다. 사용자가 수정을 요청하면 `e: <내용>` 옵션으로 Architect를 재실행합니다. 이것이 `superpowers:writing-plans`의 설계 검토 역할을 대신합니다.
+
 ### Phase 3 — Developer
 
 The Developer agent implements the feature using TDD (tests first, then implementation).

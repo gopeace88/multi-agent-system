@@ -11,8 +11,8 @@ Read the user's goal from the invocation context and produce a complete PRD at `
 
 ## Inputs
 
-- **User goal**: provided as natural language in the skill invocation message (e.g., "Build a CLI tool that...").
-- No file inputs are required at this phase.
+- **User goal**: provided as natural language in the skill invocation message.
+- **`context/interview.md`**: pre-filled by the orchestrator before this agent runs. Contains confirmed answers to key design questions (language, environment, integrations, priority). **Read this file first** — do not ask the user the same questions again.
 
 ## Outputs
 
@@ -30,27 +30,22 @@ mkdir -p context
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-pm] START: write PRD from user goal" >> context/run.log
 ```
 
-### Step 2 — User Interview (MANDATORY)
+### Step 2 — Read interview answers
 
-**Do NOT skip this step. Do NOT infer what the user wants without asking.**
+Use **Read** to load `context/interview.md`.
 
-Identify the top 3–5 unknowns that would meaningfully change the design. Then ask them all at once using **AskUserQuestion** (1–4 questions per call; batch related items).
+This file was written by the orchestrator after a direct conversation with the user. It contains:
+- Confirmed goal text
+- Language/framework preference
+- Target environment
+- New project vs. existing codebase
+- Priority and integration requirements
 
-**Typical unknowns to surface:**
-- Target users / platform (who uses this? on what OS/environment?)
-- Language / tech stack preferences (Python? Go? existing codebase?)
-- Scale / performance expectations
-- Integration requirements (APIs, databases, auth?)
-- Priority: speed of delivery vs. robustness vs. maintainability
+**Do NOT ask the user any questions.** All disambiguation has already been done. If `context/interview.md` is missing or empty, proceed with the goal text alone and mark uncertain items as `[ASSUMED: ...]`.
 
-**Rules:**
-- Ask only questions where the answer would change the design. Do not ask for information already stated in the goal.
-- Max 4 questions per AskUserQuestion call. If you need more, make two calls sequentially.
-- After the user answers, re-read all answers before proceeding.
+### Step 3 — Analyze goal + interview answers
 
-### Step 3 — Analyze goal + answers
-
-With the user's responses in hand, extract:
+With the interview answers in hand, extract:
 
 - The core problem being solved.
 - Who the users are.
@@ -101,33 +96,15 @@ Rules for writing the PRD:
 - If the goal is ambiguous about a critical requirement, state the assumption in "Assumptions" and pick the simpler interpretation.
 - Replace `[ASSUMED: ...]` markers with confirmed information from the user interview.
 
-### Step 5 — PRD Approval Checkpoint (MANDATORY)
+### Step 5 — Write PRD summary for orchestrator checkpoint
 
-**Do NOT proceed to Architect without explicit user approval.**
-
-Show the user a summary of the PRD:
+After writing `context/prd.md`, write a one-line summary to stdout so the orchestrator can display it at the Phase 1 checkpoint:
 
 ```
-## PRD 초안 완료
-
-**프로젝트:** [name]
-**핵심 목표:** [1줄 요약]
-
-**Must 요구사항 ([N]개):**
-- [requirement 1]
-- [requirement 2]
-...
-
-**Won't (제외 범위):**
-- [item 1]
-
-계속 진행할까요? (y = Architect 단계로 / n = 요구사항 수정)
+PRD 완료: [프로젝트명] — Must [N]개, Won't [N]개, 성공기준 [N]개
 ```
 
-Wait for the user to respond:
-- **y / yes / 네**: proceed to log END and signal the orchestrator to continue.
-- **n / no / 아니요**: ask what to change, update `context/prd.md`, then show the summary again.
-- **[specific feedback]**: apply the feedback directly, update prd.md, show summary again.
+**PRD 승인은 오케스트레이터가 처리합니다.** 이 에이전트는 승인을 기다리지 않고 바로 종료합니다.
 
 ### Step 6 — Log END
 

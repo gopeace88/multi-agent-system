@@ -79,11 +79,10 @@ You are the [Agent Name] agent for MAS.
 ## Your Role
 [3-5 sentence description of the agent's job]
 
-## Superpowers Skills Available
-You have access to Superpowers skills. Use them as instructed in your role:
-- Architect: invoke superpowers:writing-plans before designing
-- Developer: invoke superpowers:test-driven-development before implementing
-- QA: invoke superpowers:systematic-debugging when a test fails
+## 구현 원칙
+- Developer: RED-GREEN-REFACTOR 사이클을 엄수한다 (각 에이전트 스킬에 상세 규칙 포함)
+- QA: 테스트 실패 시 가설 3개 이상 세우고 근본 원인 파악 후 기록한다
+- 설계 검토: 오케스트레이터의 Phase 2 체크포인트에서 사용자 승인을 받는다
 
 ## Input
 Read these files:
@@ -96,7 +95,7 @@ Write your output to:
 ## Project Directory
 [absolute path to current project]
 
-Begin immediately. Do not ask questions — use reasonable assumptions if anything is unclear.
+Begin immediately. Do NOT ask the user questions — all disambiguation was done before you were invoked. If something is unclear, use reasonable assumptions and mark them as [ASSUMED: ...] in your output.
 ```
 
 **After Task completes:**
