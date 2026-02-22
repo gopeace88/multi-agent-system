@@ -23,6 +23,10 @@ context/
   qa-report.md        # Phase 4 output — test results
   run.log             # Append-only log of all agent invocations
   improvements.md     # Phase 6 output — what was changed and why
+  dev-backend.md      # optional — Developer sub-task output (backend)
+  dev-frontend.md     # optional — Developer sub-task output (frontend)
+  dev-[unit].md       # optional — any Developer parallel sub-task
+  devops-report.md    # Phase 5 output (replaces implicit DevOps logging)
 ```
 
 ---
@@ -51,9 +55,72 @@ Before starting each phase and after completing it, append to `context/run.log`:
 
 Use `date '+%Y-%m-%d %H:%M:%S'` to get the current timestamp.
 
+For parallel stages, each agent logs its own START/END independently. The orchestrator additionally logs:
+
+```
+[YYYY-MM-DD HH:MM:SS] [MAS] PARALLEL-START: stage N — agents: [agent1, agent2, ...]
+[YYYY-MM-DD HH:MM:SS] [MAS] PARALLEL-END: stage N — all agents complete, duration: [approx wall time]
+```
+
 ---
 
-## The 6-Phase Pipeline
+## The Pipeline
+
+MAS operates in two modes depending on whether `context/design.md` contains a `## Parallel Execution Plan` section.
+
+### Mode A — Plan-Driven (parallel-capable)
+
+After Phase 2 produces `context/design.md`, read the `## Parallel Execution Plan` YAML block. If it is present, execute Mode A.
+
+**Validate the plan before executing:**
+- Check that every stage entry has: `stage` (number), `mode` (sequential or parallel), `agents` (list with `skill`, `output`, `goal` fields)
+- If any required field is missing or the block cannot be parsed as valid YAML: **STOP**. Do not proceed. Report: "Parallel Execution Plan in context/design.md is malformed. [describe what's wrong]. Ask Architect to fix it or delete the section to use sequential Mode B."
+- If the block is valid: proceed with Mode A execution.
+
+Execute each stage in order. For each stage:
+
+**If `mode: sequential`:**
+- Invoke the single agent skill listed using the Task tool (or direct skill invocation).
+- Wait for it to complete.
+- Verify its declared `output` file exists before advancing.
+
+**If `mode: parallel`:**
+- Before launching, verify that no two agents in the group share an output path. If a collision is detected, abort and report it to the user — do not launch the parallel group.
+- Invoke ALL agents in that stage concurrently using multiple Task tool calls in a single response.
+- Do NOT advance to the next stage until ALL parallel agents have completed and ALL declared `output` files exist in `context/`.
+- If any parallel agent fails (its output file is absent or contains a FAIL marker), stop the pipeline, report which agent failed, and show `context/run.log`.
+
+**Fan-out/fan-in protocol:**
+
+```
+ANNOUNCE: "Launching [N] parallel agents for stage [X]: [agent-1 goal], [agent-2 goal], ..."
+
+Log: [TIMESTAMP] [MAS] PARALLEL-START: stage X — agents: [agent1, agent2, ...]
+
+[Make N Task tool calls simultaneously — one per agent in the stage]
+
+WAIT: Do not proceed until all N Task calls return.
+
+VERIFY: Check that every declared output file exists.
+  - If all exist: log "[TIMESTAMP] [MAS] PARALLEL-END: stage X — all N agents complete" to run.log, advance.
+  - If any missing: STOP and report which agent's output is absent.
+```
+
+Each parallel agent's Task prompt must include:
+1. The skill name to invoke (e.g., `mas-developer`).
+2. The agent's specific `goal` from the plan.
+3. The specific `output` file path it must write.
+4. Paths to all input files it needs (typically `context/prd.md` and `context/design.md`).
+
+**Checkpoint after each stage:** Display a summary of outputs produced. Ask: "Stage [X] complete — continue? (y/n)"
+
+### Mode B — Sequential Fallback (no plan)
+
+If `context/design.md` does not contain `## Parallel Execution Plan`, execute the original fixed 6-phase pipeline below (Phases 1–6). All existing behavior is preserved unchanged.
+
+---
+
+## The 6-Phase Pipeline (Mode B)
 
 ### Phase 1 — PM
 
@@ -158,6 +225,7 @@ Use `date '+%Y-%m-%d %H:%M:%S'` to get the current timestamp.
 - **Checkpoints are mandatory:** Do not skip any checkpoint. User confirmation is required at each phase boundary.
 - **Context files are the contract:** Agents communicate only through files in `context/`. Never pass information through memory or inline text between phases.
 - **Self-improvement is bounded:** Phase 6 edits must be justified by evidence from `context/run.log` and the output files. Do not speculate.
+- **Parallel outputs are non-overlapping:** Before launching any parallel group, verify that no two agents in the group share an output path. If a collision is detected, abort and report it to the user — do not launch the parallel group.
 
 ---
 
