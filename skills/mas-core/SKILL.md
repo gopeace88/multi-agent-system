@@ -284,35 +284,70 @@ After all domain-defined phases complete, run the Reflect phase.
 2. Read all phase output files — identify mismatches, rework, or recurring friction.
 3. For each agent that had issues or produced unclear output, identify what instruction in the skill file was ambiguous or missing.
 
-**Scope classification — decide before editing:**
+**Scope classification — decide before touching any file:**
 
 Before touching any file, classify each improvement as one of two scopes:
 
-| Scope | Use when the improvement is... | Edit target |
-|-------|-------------------------------|-------------|
-| **Global** | A logic bug fix in the agent's behavior; an error-handling gap; a universal best practice applicable to any project | `~/.claude/skills/mas-[agent]/SKILL.md` |
-| **Project-local** | A language or framework rule; a project convention (commit format, file structure); domain knowledge specific to this codebase | `.mas/skills/mas-[agent].md` in the current project directory |
+| Scope | Use when the improvement is... | Action |
+|-------|-------------------------------|--------|
+| **Project-local** | A language or framework rule; a project convention (commit format, file structure); domain knowledge specific to this codebase | Apply immediately to `.mas/skills/mas-[agent].md` |
+| **Global-candidate** | A logic bug fix in the agent's behavior; an error-handling gap; a universal best practice applicable to any project | Write to `.mas/pending.md` only — never auto-apply |
 
-If an improvement could apply to both scopes, default to project-local. Only promote to global when the behavior change is clearly universal and carries no project-specific assumptions.
+If an improvement could apply to both scopes, default to project-local. Only classify as global-candidate when the behavior change is clearly universal and carries no project-specific assumptions.
+
+**Safety boundaries — hard rules, never violate:**
+- NEVER modify `~/.claude/settings.json` (propose only, never touch)
+- NEVER modify `~/.claude/skills/mas-*/` automatically (use `/mas-promote`)
+- ONLY write to `.mas/skills/` and `.mas/pending.md` automatically
+- If no `.mas/` directory exists, create it
 
 **Editing rules:**
-- Edit only the specific scope/file(s) that caused the identified problem.
-- Make targeted, minimal edits — do not rewrite entire files.
-- For global edits: use the Edit tool on the path listed in "Skill File Paths" above.
-- For project-local edits: write or append to `.mas/skills/mas-[agent].md`. Create the file and directory if they do not exist. Do not commit this file.
-- Do not edit any skill file if there is no clear evidence of a problem from this run.
+- For project-local improvements: write or append to `.mas/skills/mas-[agent].md`. Create the file and directory if they do not exist. Do not commit this file.
+- For global-candidate improvements: write to `.mas/pending.md` only — do NOT edit any global skill file.
+- Do not apply any improvement if there is no clear evidence of a problem from this run.
 
-**After editing:**
+**After processing all improvements:**
 - Write `context/improvements.md` documenting:
-  - Scope (global or project-local) for each change
-  - Which skill files were edited or created
+  - Scope (project-local or global-candidate) for each change
+  - Which `.mas/skills/` files were edited or created
   - What was changed (before/after or a description)
   - Why (evidence from this run)
-- **Global edits:** commit the changed file(s) in the plugin repo (`skills/` directory) with message format: `improve(global): [agent-name] - [what changed and why]`
-- **Project-local edits:** do NOT commit `.mas/skills/` files; log the change only to `context/improvements.md`.
-- If no skill file needed editing, write that to `context/improvements.md` and skip the commit.
+- Write `.mas/pending.md` for all global-candidate improvements using the format below.
+- If no improvements were identified, write that to `context/improvements.md` and skip both files.
 
-**Checkpoint:** Show the contents of `context/improvements.md`. This is the final checkpoint — no continuation needed.
+**`.mas/pending.md` format:**
+
+```markdown
+# MAS Pending Global Improvements
+> Generated: [timestamp] | Project: [cwd]
+
+## [agent-name]
+**Evidence:** [what happened in this run]
+**Proposed change:** [before/after or description]
+**Scope classification:** global (because: [reason])
+**settings.json change:** [if any — describe, never auto-apply]
+```
+
+**Checkpoint output format:**
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Phase 6 완료 — Reflect
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[즉시 적용됨 — 이 프로젝트만]
+  • .mas/skills/mas-[agent].md 업데이트: [이유]
+
+[검토 필요 — /mas-promote 실행 시 글로벌 반영]
+  • mas-[agent]: [변경 내용 요약]
+
+[수동 적용 필요 — settings.json]
+  (없으면 생략)
+
+/mas-promote 를 실행하면 글로벌 반영 여부를 선택할 수 있습니다.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+This is the final checkpoint — no continuation needed.
 
 ---
 
