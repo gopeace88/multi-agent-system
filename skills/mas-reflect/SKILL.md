@@ -126,12 +126,44 @@ echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-reflect] START: pipeline analysis" >
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-reflect] END: SUCCESS" >> context/run.log
 ```
 
+## Safe Customization Map (수정 가능 범위)
+
+개선안을 작성할 때, 스킬 파일의 어떤 부분이 수정 가능하고 어떤 부분이 절대 불가능한지 반드시 확인합니다.
+
+### 절대 건드리면 안 되는 핵심 (Red Zone)
+
+| 스킬 | 보호 영역 | 이유 |
+|------|-----------|------|
+| `mas-core` | Hard Gate 시스템 (G1-G8) | 전체 품질 보증의 근간 |
+| `mas-core` | Orchestrator Boundaries | 역할 분리 무너지면 전체 파이프라인 오염 |
+| `mas-core` | Verification-before-Completion | 거짓 완료 → 재작업 루프 |
+| `mas-core` | Rule Conflict 우선순위 | 에이전트 판단 기준 혼란 |
+| `mas-developer` | TDD Iron Law (RED-GREEN-REFACTOR) | 위반 시 QA 실패 → 재시도 급증 |
+| `mas-qa` | 디버깅 원칙 (가설 3개, 수정 금지) | 위반 시 추측성 패치 루프 |
+| `mas-devops` | context/ 커밋 금지, --no-verify 금지 | 운영 안전 |
+
+### 수정 가능 영역 (Green Zone)
+
+| 스킬 | 수정 가능 영역 | 조건 |
+|------|----------------|------|
+| `mas-pm` | PRD 템플릿 형식, 섹션 순서 | 6개 필수 섹션 유지 |
+| `mas-architect` | 기술 스택 선택 기준, 설계 문서 포맷 | Implementation Order 필수 포함 |
+| `mas-developer` | 구현 순서, 테스트 프레임워크 예시 | TDD 사이클 자체는 미변경 |
+| `mas-qa` | 테스트 커버리지 기준, 엣지 케이스 범위 | PASS/FAIL 이진 판정 유지 |
+| `mas-devops` | 커밋 메시지 형식, 브랜치 전략 | context/ 제외 규칙 유지 |
+| `mas-sdlc` | Phase 순서, 체크포인트 메시지 형식 | retry_rules 구조 유지 |
+
+### 판단 기준
+
+개선안이 Red Zone에 해당하면 `.mas/pending.md`에 기록하되 **"Red Zone 항목"**으로 표시합니다. `/mas-promote` 실행 시 이중 확인을 받습니다.
+
 ## 금지 사항 (절대 위반 금지)
 
 - `~/.claude/skills/mas-*/SKILL.md` 직접 수정 금지
 - `~/.claude/settings.json` 수정 또는 제안 금지
 - 증거 없는 추측성 개선안 작성 금지
 - 이번 실행과 무관한 항목을 pending.md에 추가 금지
+- Red Zone 영역에 대한 project-local 오버라이드 금지
 
 ## Tools Used
 

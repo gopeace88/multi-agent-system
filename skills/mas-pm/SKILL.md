@@ -133,7 +133,7 @@ echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-pm] END: FAIL — goal too ambiguous
 |------|---------|
 | Bash | Create context/ dir, append to run.log |
 | Write | Create context/prd.md |
-| AskUserQuestion | User interview (Step 2) and PRD approval (Step 5) |
+| Read | Load context/interview.md |
 
 ## Notes for Self-Improvement (Phase 6)
 
