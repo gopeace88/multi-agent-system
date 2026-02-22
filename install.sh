@@ -4,6 +4,7 @@ set -euo pipefail
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILLS_SRC="$PLUGIN_DIR/skills"
 SKILLS_DST="$HOME/.claude/skills"
+SETTINGS="$HOME/.claude/settings.json"
 
 echo "MAS installer"
 echo "Plugin dir: $PLUGIN_DIR"
@@ -32,44 +33,65 @@ for skill_dir in "$SKILLS_SRC"/*/; do
 done
 
 echo ""
-echo "----------------------------------------------------------------------"
-echo "ACTION REQUIRED: Add hooks to ~/.claude/settings.json"
-echo ""
-echo "Claude Code does not allow automated edits to settings.json."
-echo "Open ~/.claude/settings.json and merge in the following JSON."
-echo ""
-echo "If the file already has a \"hooks\" key, merge the inner keys."
-echo "If the file is empty or missing, paste the entire block below."
-echo ""
-cat <<EOF
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash $PLUGIN_DIR/hooks/pre-tool-use.sh"
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash $PLUGIN_DIR/hooks/session-start.sh"
-          }
-        ]
-      }
-    ]
-  }
-}
-EOF
-echo ""
-echo "----------------------------------------------------------------------"
+
+# Register MAS as a Claude Code plugin in ~/.claude/settings.json
+python3 - "$SETTINGS" "$PLUGIN_DIR" <<'PYEOF'
+import sys
+import json
+import os
+
+settings_path = sys.argv[1]
+plugin_path = sys.argv[2]
+
+# Read existing settings or start fresh
+if os.path.exists(settings_path):
+    with open(settings_path, 'r') as f:
+        try:
+            settings = json.load(f)
+        except json.JSONDecodeError:
+            settings = {}
+else:
+    settings = {}
+
+# Ensure "plugins" key exists as a list
+if "plugins" not in settings:
+    settings["plugins"] = []
+
+if not isinstance(settings["plugins"], list):
+    settings["plugins"] = []
+
+# Append plugin path if not already present (idempotent)
+if plugin_path not in settings["plugins"]:
+    settings["plugins"].append(plugin_path)
+    changed = True
+else:
+    changed = False
+
+# Write back with consistent formatting
+os.makedirs(os.path.dirname(settings_path), exist_ok=True)
+with open(settings_path, 'w') as f:
+    json.dump(settings, f, indent=2)
+    f.write('\n')
+
+if changed:
+    print(f"Added {plugin_path} to plugins in {settings_path}")
+else:
+    print(f"Plugin already registered in {settings_path} (no change)")
+PYEOF
+
+# Create local .mas/skills/ directory for project-local overrides
+MAS_LOCAL="$PLUGIN_DIR/.mas"
+mkdir -p "$MAS_LOCAL/skills"
+
+# Add .mas/ to .gitignore if not already present
+GITIGNORE="$PLUGIN_DIR/.gitignore"
+if [ ! -f "$GITIGNORE" ] || ! grep -qxF ".mas/" "$GITIGNORE"; then
+    echo ".mas/" >> "$GITIGNORE"
+    echo "Added .mas/ to .gitignore"
+fi
+
 echo ""
 echo "MAS installed. Try: /mas <goal>"
+echo ""
+echo "Plugin registered in ~/.claude/settings.json"
+echo "Hooks will fire automatically on next Claude Code session"

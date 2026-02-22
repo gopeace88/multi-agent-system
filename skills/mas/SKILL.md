@@ -29,6 +29,26 @@ context/
   devops-report.md    # Phase 5 output (replaces implicit DevOps logging)
 ```
 
+**Project-local skill overrides** are stored outside `context/` and are never committed:
+
+```
+.mas/skills/
+  mas-pm.md           # project-local overrides for the PM agent (optional)
+  mas-architect.md    # project-local overrides for the Architect agent (optional)
+  mas-developer.md    # project-local overrides for the Developer agent (optional)
+  mas-qa.md           # project-local overrides for the QA agent (optional)
+  mas-devops.md       # project-local overrides for the DevOps agent (optional)
+```
+
+**Skill load order (highest priority first):**
+
+```
+.mas/skills/mas-[agent].md          ← project-local override (read first, takes priority)
+~/.claude/skills/mas-[agent]/SKILL.md  ← global baseline
+```
+
+Each agent skill must check for `.mas/skills/mas-[agentname].md` at the start of its run and merge any project-specific rules into its behavior for that session. Project-local rules override global rules where they conflict.
+
 ---
 
 ## Skill File Paths (for self-editing in Phase 6)
@@ -200,18 +220,32 @@ If `context/design.md` does not contain `## Parallel Execution Plan`, execute th
 2. Read `context/prd.md`, `context/design.md`, `context/implementation.md`, `context/qa-report.md` — identify any mismatches, rework, or recurring friction.
 3. For each agent that had issues or produced unclear output, identify *what instruction in the skill file was ambiguous or missing*.
 
+**Scope classification — decide before editing:**
+
+Before touching any file, classify each improvement as one of two scopes:
+
+| Scope | Use when the improvement is... | Edit target |
+|-------|-------------------------------|-------------|
+| **Global** | A logic bug fix in the agent's behavior; an error-handling gap; a universal best practice applicable to any project | `~/.claude/skills/mas-[agent]/SKILL.md` |
+| **Project-local** | A language or framework rule (e.g., "use pytest not unittest"); a project convention (commit format, file structure); domain knowledge specific to this codebase | `.mas/skills/mas-[agent].md` in the current project directory |
+
+If an improvement could apply to both scopes, default to project-local. Only promote to global when the behavior change is clearly universal and carries no project-specific assumptions.
+
 **Editing rules:**
-- Edit only the specific skill file(s) that caused the identified problem.
+- Edit only the specific scope/file(s) that caused the identified problem.
 - Make targeted, minimal edits — do not rewrite entire files.
-- Use the Edit tool to modify the file at the path listed in "Skill File Paths" above.
-- Do not edit a skill file if there is no clear evidence of a problem from this run.
+- For global edits: use the Edit tool on the path listed in "Skill File Paths" above.
+- For project-local edits: write or append to `.mas/skills/mas-[agent].md`. Create the file and directory if they do not exist. Do not commit this file.
+- Do not edit any skill file if there is no clear evidence of a problem from this run.
 
 **After editing:**
 - Write `context/improvements.md` documenting:
-  - Which skill files were edited
+  - Scope (global or project-local) for each change
+  - Which skill files were edited or created
   - What was changed (before/after or a description)
   - Why (evidence from this run)
-- Commit the changed skill files with message format: `improve: [agent-name] - [what changed and why]`
+- **Global edits:** commit the changed file(s) in the plugin repo (`skills/` directory) with message format: `improve(global): [agent-name] - [what changed and why]`
+- **Project-local edits:** do NOT commit `.mas/skills/` files (they are gitignored); log the change only to `context/improvements.md`.
 - If no skill file needed editing, write that to `context/improvements.md` and skip the commit.
 
 **Checkpoint:** Show the contents of `context/improvements.md`. This is the final checkpoint — no continuation needed.
