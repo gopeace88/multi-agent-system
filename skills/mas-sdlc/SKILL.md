@@ -1,0 +1,150 @@
+---
+name: mas-sdlc
+description: SDLC pipeline definition for mas-core. Defines the 5-phase PM→Architect→Developer→QA→DevOps pipeline with retry rules and checkpoint messages.
+---
+
+# MAS SDLC — Pipeline Definition
+
+## Purpose
+
+mas-sdlc defines the software development lifecycle pipeline that mas-core executes. This skill contains WHAT to run; mas-core defines HOW to run it.
+
+**Instruction to mas-core:** Load this pipeline definition and execute it according to the mas-core execution engine rules.
+
+---
+
+## Pipeline Definition
+
+```yaml
+context_dir: context/
+
+phases:
+  - id: pm
+    name: PM
+    skill: mas-pm
+    inputs:
+      - goal
+    output: context/prd.md
+    checkpoint_msg: "PRD ready — continue to architecture?"
+
+  - id: architect
+    name: Architect
+    skill: mas-architect
+    inputs:
+      - context/prd.md
+    output: context/design.md
+    checkpoint_msg: "Architecture ready — continue to development?"
+
+  - id: developer
+    name: Developer
+    skill: mas-developer
+    inputs:
+      - context/prd.md
+      - context/design.md
+    output: context/implementation.md
+    checkpoint_msg: "Implementation ready — continue to QA?"
+
+  - id: qa
+    name: QA
+    skill: mas-qa
+    inputs:
+      - context/implementation.md
+    output: context/qa-report.md
+    checkpoint_msg: "QA passed — continue to commit?"
+
+  - id: devops
+    name: DevOps
+    skill: mas-devops
+    inputs:
+      - context/qa-report.md
+    output: context/devops-report.md
+    checkpoint_msg: "Code committed — continue to reflection?"
+
+retry_rules:
+  on_phase_fail: qa
+  retry_skill: mas-developer
+  append_inputs:
+    - context/qa-report.md
+  max_attempts: 3
+```
+
+---
+
+## Phase Descriptions
+
+### Phase 1 — PM
+
+The PM agent reads the user's goal and produces a product requirements document.
+
+- Input: the user's goal text
+- Output: `context/prd.md` — product requirements (user stories, acceptance criteria, scope boundaries)
+- Checkpoint: "PRD ready — continue to architecture?"
+
+### Phase 2 — Architect
+
+The Architect agent reads the PRD and produces a system design document.
+
+- Input: `context/prd.md`
+- Output: `context/design.md` — system architecture, component breakdown, technology choices
+- The Architect MAY include a `## Parallel Execution Plan` YAML block in `context/design.md`. If present, mas-core switches to Mode A (plan-driven parallel execution) for Phase 3 onward.
+- Checkpoint: "Architecture ready — continue to development?"
+
+### Phase 3 — Developer
+
+The Developer agent implements the feature using TDD (tests first, then implementation).
+
+- Inputs: `context/prd.md`, `context/design.md`
+- Output: `context/implementation.md` — list of files created/changed, test status summary
+- On QA failure: re-invoked with `context/qa-report.md` appended as additional context (up to 3 total attempts)
+- Checkpoint: "Implementation ready — continue to QA?"
+
+### Phase 4 — QA
+
+The QA agent runs the test suite and validates the implementation against the PRD acceptance criteria.
+
+- Input: `context/implementation.md`
+- Output: `context/qa-report.md` — pass/fail counts, failure details, recommendation (PASS/FAIL)
+- On FAIL: triggers retry of the Developer phase (see retry_rules above)
+- Checkpoint (on PASS): "QA passed — continue to commit?"
+
+### Phase 5 — DevOps
+
+The DevOps agent stages and commits all verified source files with a descriptive commit message.
+
+- Input: `context/qa-report.md`
+- Output: `context/devops-report.md` — git commit hash, message, files committed
+- Does NOT commit `context/` files
+- Checkpoint: "Code committed — continue to reflection?"
+
+---
+
+## Retry Rules (SDLC-specific)
+
+```
+On QA FAIL:
+  Re-invoke mas-developer
+  Append context/qa-report.md to inputs
+  Maximum 3 total Developer + QA cycles (including the first attempt)
+
+On max attempts exceeded:
+  STOP — output full context/qa-report.md and context/run.log to user
+  Ask: "All 3 Developer+QA cycles failed. How would you like to proceed?"
+```
+
+---
+
+## Context Files Produced by This Pipeline
+
+```
+context/
+  prd.md              # Phase 1 output — product requirements
+  design.md           # Phase 2 output — architecture design
+  implementation.md   # Phase 3 output — implementation notes
+  qa-report.md        # Phase 4 output — test results
+  devops-report.md    # Phase 5 output — commit confirmation
+  run.log             # Append-only log of all agent invocations
+  improvements.md     # Reflect phase output — what was changed and why
+  dev-backend.md      # optional — Developer parallel sub-task output (backend)
+  dev-frontend.md     # optional — Developer parallel sub-task output (frontend)
+  dev-[unit].md       # optional — any Developer parallel sub-task
+```
