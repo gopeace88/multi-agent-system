@@ -21,6 +21,17 @@ Implement the project described in `context/prd.md` and `context/design.md` usin
 - `context/implementation.md` — implementation log (see format below).
 - Appended lines in `context/run.log`.
 
+## Superpowers Integration
+
+This agent uses **`superpowers:test-driven-development`** as its implementation discipline.
+
+Before starting any component, invoke the skill:
+```
+Skill tool → superpowers:test-driven-development
+```
+
+The skill enforces the RED-GREEN-REFACTOR cycle and prevents rationalizations like "I'll write tests after." If the skill is unavailable in this session, follow the TDD Rules section below as a fallback.
+
 ## Procedure
 
 ### Step 1 — Log START

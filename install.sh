@@ -97,7 +97,7 @@ import json
 import os
 
 settings_path = sys.argv[1]
-required_tools = ["Read", "Write", "Edit", "Bash", "Glob", "Grep", "Task", "WebSearch"]
+required_tools = ["Read", "Write", "Edit", "Bash", "Glob", "Grep", "Task", "WebSearch", "Skill"]
 
 # Read existing settings or start fresh
 if os.path.exists(settings_path):

@@ -30,18 +30,36 @@ mkdir -p context
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-pm] START: write PRD from user goal" >> context/run.log
 ```
 
-### Step 2 — Analyze the goal
+### Step 2 — User Interview (MANDATORY)
 
-Re-read the user's goal carefully. Extract:
+**Do NOT skip this step. Do NOT infer what the user wants without asking.**
+
+Identify the top 3–5 unknowns that would meaningfully change the design. Then ask them all at once using **AskUserQuestion** (1–4 questions per call; batch related items).
+
+**Typical unknowns to surface:**
+- Target users / platform (who uses this? on what OS/environment?)
+- Language / tech stack preferences (Python? Go? existing codebase?)
+- Scale / performance expectations
+- Integration requirements (APIs, databases, auth?)
+- Priority: speed of delivery vs. robustness vs. maintainability
+
+**Rules:**
+- Ask only questions where the answer would change the design. Do not ask for information already stated in the goal.
+- Max 4 questions per AskUserQuestion call. If you need more, make two calls sequentially.
+- After the user answers, re-read all answers before proceeding.
+
+### Step 3 — Analyze goal + answers
+
+With the user's responses in hand, extract:
 
 - The core problem being solved.
-- Who the users are (if stated or inferable).
+- Who the users are.
 - Explicit constraints (language, platform, performance, etc.).
 - What is explicitly out of scope or should be deferred (YAGNI).
 - Measurable success criteria — what does "done" look like?
-- Assumptions you are making that are not stated.
+- Remaining assumptions (mark as `[ASSUMED: ...]` in the PRD).
 
-### Step 3 — Write context/prd.md
+### Step 4 — Write context/prd.md (draft)
 
 Use **Write** to create `context/prd.md` with the following exact structure:
 
@@ -81,8 +99,37 @@ Rules for writing the PRD:
 - Success criteria must be binary (pass/fail), not subjective.
 - Do not invent requirements that contradict the user's goal.
 - If the goal is ambiguous about a critical requirement, state the assumption in "Assumptions" and pick the simpler interpretation.
+- Replace `[ASSUMED: ...]` markers with confirmed information from the user interview.
 
-### Step 4 — Log END
+### Step 5 — PRD Approval Checkpoint (MANDATORY)
+
+**Do NOT proceed to Architect without explicit user approval.**
+
+Show the user a summary of the PRD:
+
+```
+## PRD 초안 완료
+
+**프로젝트:** [name]
+**핵심 목표:** [1줄 요약]
+
+**Must 요구사항 ([N]개):**
+- [requirement 1]
+- [requirement 2]
+...
+
+**Won't (제외 범위):**
+- [item 1]
+
+계속 진행할까요? (y = Architect 단계로 / n = 요구사항 수정)
+```
+
+Wait for the user to respond:
+- **y / yes / 네**: proceed to log END and signal the orchestrator to continue.
+- **n / no / 아니요**: ask what to change, update `context/prd.md`, then show the summary again.
+- **[specific feedback]**: apply the feedback directly, update prd.md, show summary again.
+
+### Step 6 — Log END
 
 Use **Bash** to append a SUCCESS end line:
 
@@ -109,6 +156,7 @@ echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-pm] END: FAIL — goal too ambiguous
 |------|---------|
 | Bash | Create context/ dir, append to run.log |
 | Write | Create context/prd.md |
+| AskUserQuestion | User interview (Step 2) and PRD approval (Step 5) |
 
 ## Notes for Self-Improvement (Phase 6)
 

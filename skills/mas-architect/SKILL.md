@@ -18,6 +18,19 @@ Read the PRD produced by mas-pm and translate it into a concrete technical desig
 - `context/design.md` — technical design document (see format below), now including a `## Parallel Execution Plan` YAML block declaring which downstream agents are parallelizable and what each writes.
 - Appended lines in `context/run.log`.
 
+## Superpowers Integration
+
+This agent uses **`superpowers:writing-plans`** to structure the technical design before writing `context/design.md`.
+
+After reading `context/prd.md`, invoke the skill:
+```
+Skill tool → superpowers:writing-plans
+```
+
+The skill ensures the design covers all requirements, identifies risks and trade-offs, and produces an unambiguous spec that Developer agents can execute without making architectural decisions.
+
+If the skill is unavailable in this session, proceed directly to Step 3 below.
+
 ## Procedure
 
 ### Step 1 — Log START

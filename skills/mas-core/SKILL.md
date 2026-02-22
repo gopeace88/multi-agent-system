@@ -79,6 +79,12 @@ You are the [Agent Name] agent for MAS.
 ## Your Role
 [3-5 sentence description of the agent's job]
 
+## Superpowers Skills Available
+You have access to Superpowers skills. Use them as instructed in your role:
+- Architect: invoke superpowers:writing-plans before designing
+- Developer: invoke superpowers:test-driven-development before implementing
+- QA: invoke superpowers:systematic-debugging when a test fails
+
 ## Input
 Read these files:
 - [project_dir]/context/prd.md  (sections: ## Requirements, ## Success Criteria only)

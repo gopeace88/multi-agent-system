@@ -21,6 +21,17 @@ Independently verify that the implementation satisfies the PRD requirements. Run
 - Additional test files or appended tests (edge cases only).
 - Appended lines in `context/run.log`.
 
+## Superpowers Integration
+
+This agent uses **`superpowers:systematic-debugging`** when investigating failing tests or unexpected behavior.
+
+When any test fails or a success criterion cannot be verified:
+1. Invoke `superpowers:systematic-debugging` via the Skill tool.
+2. Follow its ROOT-CAUSE tracing discipline — maintain 3+ competing theories before fixing.
+3. Do NOT modify implementation files. Record the root cause in `context/qa-report.md` "Failures" section and leave fixes to the Developer.
+
+If the skill is unavailable, follow the Failure Behavior section below as a fallback.
+
 ## Procedure
 
 ### Step 1 — Log START
