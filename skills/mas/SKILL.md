@@ -67,6 +67,53 @@ Confirm the understood goal before starting:
 
 ## Execution Steps
 
+### Step 0: Initialize project context
+
+Before starting the pipeline, create `.claude/CLAUDE.md` in the current working directory. This file is automatically injected into all subagents spawned via Task tool.
+
+Write this file with Bash:
+```bash
+mkdir -p .claude
+cat > .claude/CLAUDE.md << 'EOF'
+# MAS Project Context
+
+This project is being automated by MAS (Multi-Agent System).
+
+## Project Directory
+[insert actual cwd here]
+
+## Shared State
+All agents communicate through context/ files:
+- context/prd.md         — Product Requirements (PM output)
+- context/design.md      — Technical Design (Architect output)
+- context/implementation.md — Implementation summary (Developer output)
+- context/qa-report.md   — QA results (QA output)
+- context/run.log        — Append-only execution log
+- context/improvements.md — Phase 6 improvement proposals
+- .mas/pending.md        — Pending global improvements (for /mas-promote)
+
+## Agent Rules
+- Read your inputs from context/ files listed above
+- Write your output to the exact context/ file specified in your task
+- Append to context/run.log: [TIMESTAMP] [AGENT] START/END
+- Never modify files outside the project directory
+- Never commit context/ to git
+
+## MAS Plugin Location
+~/.claude/skills/mas-*/SKILL.md
+EOF
+```
+
+After creating the file, print:
+```
+📋 .claude/CLAUDE.md 생성됨 — 서브에이전트 컨텍스트 주입 준비 완료
+```
+
+Also add `.claude/CLAUDE.md` to `.gitignore` (it is project-runtime state, not source):
+```bash
+grep -qxF '.claude/' .gitignore 2>/dev/null || echo '.claude/' >> .gitignore
+```
+
 1. Run Goal Intake (above) and obtain a confirmed goal.
 2. Load the pipeline definition from **mas-sdlc**.
 3. Pass the confirmed goal text as input to Phase 1 (PM agent).

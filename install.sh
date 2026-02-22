@@ -90,6 +90,44 @@ if [ ! -f "$GITIGNORE" ] || ! grep -qxF ".mas/" "$GITIGNORE"; then
     echo "Added .mas/ to .gitignore"
 fi
 
+# Ensure required tools are in allowedTools
+python3 - "$SETTINGS" <<'PYEOF'
+import sys
+import json
+import os
+
+settings_path = sys.argv[1]
+required_tools = ["Read", "Write", "Edit", "Bash", "Glob", "Grep", "Task", "WebSearch"]
+
+# Read existing settings or start fresh
+if os.path.exists(settings_path):
+    with open(settings_path, 'r') as f:
+        try:
+            settings = json.load(f)
+        except json.JSONDecodeError:
+            settings = {}
+else:
+    settings = {}
+
+# Ensure "allowedTools" key exists as a list
+if "allowedTools" not in settings or not isinstance(settings["allowedTools"], list):
+    settings["allowedTools"] = list(required_tools)
+else:
+    # Merge: add missing tools, don't remove existing ones
+    existing = set(settings["allowedTools"])
+    for tool in required_tools:
+        if tool not in existing:
+            settings["allowedTools"].append(tool)
+
+# Write back with consistent formatting
+os.makedirs(os.path.dirname(settings_path), exist_ok=True)
+with open(settings_path, 'w') as f:
+    json.dump(settings, f, indent=2)
+    f.write('\n')
+
+print("✅ allowedTools configured (Task tool enabled for subagents)")
+PYEOF
+
 echo ""
 echo "MAS installed. Try: /mas <goal>"
 echo ""
