@@ -45,29 +45,28 @@ Invoke each domain agent using the **Task tool**, NOT the Skill tool.
 - Task keeps the orchestrator's context window lean
 - Agents communicate only through context/ files — not through conversation
 
-### Token Budget Policy
+### Task 프롬프트 구성 정책
 
-Do NOT pass the full skill file content to every agent. Instead:
+에이전트를 Task로 호출할 때 프롬프트는 다음 순서로 구성합니다:
 
-1. **Role summary only** — Describe the agent's job in 3-5 sentences (not the full SKILL.md)
-2. **Relevant context only** — Pass only the sections of context files the agent needs:
-   - PM agent: only the user's goal (no prior context files)
-   - Architect: only the Must/Won't/Success Criteria sections of prd.md (not the full file)
-   - Developer: only the Implementation Order and File Structure from design.md
-   - QA: only the Success Criteria from prd.md + the file list from implementation.md
-   - DevOps: only the QA result line (PASS/FAIL) + commit instructions
-3. **Model selection** — Use lightweight model for simple agents:
-   - PM, DevOps: model="haiku" (structured output, low reasoning load)
-   - Architect, QA: model="sonnet" (analysis required)
-   - Developer: model="sonnet" or "opus" (complex implementation)
-   Specify model in the Task tool call when available.
-4. **No redundant context** — Never pass context/run.log or context/improvements.md to domain agents. Those are orchestrator-only files.
+1. **전체 스킬 파일 내용 포함** — `~/.claude/skills/mas-[agent]/SKILL.md` 전문을 읽어서 Task 프롬프트에 삽입한다. 에이전트가 자신의 역할·규칙·출력 형식을 완전히 이해해야 하기 때문이다.
+2. **컨텍스트 파일은 필요한 섹션만** — 전체 파일이 아니라 해당 에이전트가 실제로 필요한 섹션만 발췌해서 전달한다:
+   - PM: `context/interview.md` 전문 + 목표 텍스트
+   - Architect: `context/prd.md`의 `## Requirements`, `## Success Criteria` 섹션만
+   - Developer: `context/design.md`의 `## File Structure`, `## Implementation Order` 섹션만 + `context/prd.md`의 `## Requirements ### Must`만
+   - QA: `context/prd.md`의 `## Success Criteria` + `context/implementation.md`의 `## Files Created` 섹션만
+   - DevOps: `context/qa-report.md` 첫 줄(Result: PASS/FAIL)만
+3. **모델 선택**:
+   - PM, DevOps: `model="haiku"` (구조화 출력, 추론 부담 낮음)
+   - Architect, QA: `model="sonnet"` (분석 필요)
+   - Developer: `model="sonnet"` 또는 `"opus"` (복잡한 구현)
+4. **전달 금지 파일** — `context/run.log`, `context/improvements.md`는 오케스트레이터 전용. 에이전트에게 전달하지 않는다.
 
 **How to invoke an agent via Task:**
 
 Provide the subagent with:
-1. A 3-5 sentence role summary (not the full SKILL.md)
-2. Only the specific context file sections the agent needs (see Token Budget Policy above)
+1. Full content of the agent's SKILL.md (read it before constructing the prompt)
+2. Only the specific context file sections the agent needs (see above)
 3. The exact output file to write
 4. The project directory path
 

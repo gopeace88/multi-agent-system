@@ -17,7 +17,8 @@ Read the QA report and, if QA passed, create a clean git commit containing only 
 
 ## Outputs
 
-- A git commit (on success). The commit hash is printed to stdout and appended to `context/run.log`.
+- `context/devops-report.md` — commit result (hash, message, files committed, or failure reason).
+- A git commit (on success).
 - Appended lines in `context/run.log`.
 
 ## Procedure
@@ -124,7 +125,28 @@ EOF
 Capture the output. Extract the commit hash from the output line that reads:
 `[branch HASH] commit message`
 
-### Step 9 — Log END with commit hash
+### Step 9 — Write context/devops-report.md
+
+Use **Write** to create the output file:
+
+```markdown
+## Result: SUCCESS
+
+- Commit: [short hash]
+- Message: "[commit message first line]"
+- Files committed: [N]
+- Branch: [current branch]
+```
+
+On failure, write:
+
+```markdown
+## Result: FAIL
+
+- Reason: [QA not PASS | no files staged | not a git repo | hook rejected]
+```
+
+### Step 10 — Log END with commit hash
 
 Use **Bash**:
 
@@ -133,8 +155,6 @@ HASH=$(git rev-parse HEAD)
 echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] [mas-devops] END: SUCCESS — commit ${HASH}" >> context/run.log
 echo "Commit: ${HASH}"
 ```
-
-Print the commit hash to stdout so the orchestrator can surface it to the user.
 
 ## Failure Behavior
 
