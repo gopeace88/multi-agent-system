@@ -73,3 +73,5 @@ Confirm the understood goal before starting:
 4. Execute the pipeline using **mas-core** according to its execution engine rules.
 
 That is all. All orchestration logic lives in mas-core. All pipeline structure lives in mas-sdlc.
+
+**Note on agent invocation:** Before constructing a Task prompt for any agent, read `skills/mas-[agent]/SKILL.md` and include its full content directly in the Task prompt. The orchestrator passes each agent's full skill file content directly — agents do not load their own skill files.

@@ -11,6 +11,53 @@ mas-core is the reusable execution engine for any MAS pipeline. It does NOT defi
 
 ---
 
+## Agent Invocation Protocol
+
+Invoke each domain agent using the **Task tool**, NOT the Skill tool.
+
+**Why Task, not Skill:**
+- Task spawns a fresh subagent with clean context (no pollution between agents)
+- Task enables true parallel execution (Mode A)
+- Task keeps the orchestrator's context window lean
+- Agents communicate only through context/ files — not through conversation
+
+**How to invoke an agent via Task:**
+
+Provide the subagent with:
+1. The full content of the relevant skill file (do NOT make it read the file itself — provide the text directly)
+2. The exact input context files to read
+3. The exact output file to write
+4. The project directory path
+
+Example Task prompt structure:
+
+```
+You are the [Agent Name] agent for MAS.
+
+## Your Skill Instructions
+[paste full content of skills/mas-[agent]/SKILL.md here]
+
+## Input
+Read these files:
+- [project_dir]/context/prd.md
+
+## Output
+Write your output to:
+- [project_dir]/context/design.md
+
+## Project Directory
+[absolute path to current project]
+
+Begin immediately. Do not ask questions — use reasonable assumptions if anything is unclear.
+```
+
+**After Task completes:**
+- Verify the output file exists in context/
+- Check context/run.log for the agent's END entry
+- If output file missing: treat as FAIL
+
+---
+
 ## Pipeline Definition Format
 
 A pipeline definition (provided by the domain skill) specifies:
@@ -19,14 +66,14 @@ A pipeline definition (provided by the domain skill) specifies:
 phases:
   - id: <string>              # unique identifier, used in logs and retry_rules
     name: <string>            # human-readable label shown in announcements
-    skill: <string>           # skill name to invoke (e.g., mas-pm)
+    skill: <string>           # skill name whose content the orchestrator reads and passes to Task
     inputs: [<file>, ...]     # context/ files this phase reads
     output: <file>            # single context/ file this phase must produce
     checkpoint_msg: <string>  # message shown to user at the phase boundary
 
 retry_rules:
   on_phase_fail: <phase-id>   # which phase to re-invoke on failure
-  retry_skill: <string>       # skill to invoke on retry
+  retry_skill: <string>       # skill whose content is used on retry
   append_inputs: [<file>, ...]# additional context files to pass on retry
   max_attempts: <int>         # total attempts including the first
 
@@ -108,13 +155,15 @@ After the architect phase produces `context/design.md`, read the `## Parallel Ex
 Execute each stage in order. For each stage:
 
 **If `mode: sequential`:**
-- Invoke the single agent skill listed using the Task tool.
+- Read the skill file for the agent (e.g., `skills/mas-[agent]/SKILL.md`).
+- Call Task tool with a prompt that includes the full skill content, input file paths, output file path, and project directory.
 - Wait for it to complete.
 - Verify its declared `output` file exists before advancing.
 
 **If `mode: parallel`:**
 - Before launching, verify that no two agents in the group share an output path. If a collision is detected, abort and report it to the user — do not launch the parallel group.
-- Invoke ALL agents in that stage concurrently using multiple Task tool calls in a single response.
+- Read each agent's skill file content before constructing its Task prompt.
+- Fan-out: call Task tool simultaneously for ALL agents in the stage — one Task call per agent in a single response.
 - Do NOT advance to the next stage until ALL parallel agents have completed and ALL declared `output` files exist in `context/`.
 - If any parallel agent fails (its output file is absent or contains a FAIL marker), stop the pipeline, report which agent failed, and show `context/run.log`.
 
@@ -125,7 +174,8 @@ ANNOUNCE: "Launching [N] parallel agents for stage [X]: [agent-1 goal], [agent-2
 
 Log: [TIMESTAMP] [MAS] PARALLEL-START: stage X — agents: [agent1, agent2, ...]
 
-[Make N Task tool calls simultaneously — one per agent in the stage]
+Fan-out: For each agent in the parallel stage, call Task tool simultaneously.
+Each Task prompt must include the agent's full skill content + specific input/output paths + project dir.
 
 WAIT: Do not proceed until all N Task calls return.
 
@@ -137,10 +187,11 @@ VERIFY: Check that every declared output file exists.
 ```
 
 Each parallel agent's Task prompt must include:
-1. The skill name to invoke (e.g., `mas-developer`).
+1. The full content of the agent's skill file (read `skills/mas-[agent]/SKILL.md` before calling Task).
 2. The agent's specific `goal` from the plan.
 3. The specific `output` file path it must write.
 4. Paths to all input files it needs.
+5. The absolute project directory path.
 
 **Checkpoint after each stage:** Use the structured checkpoint format (see "Checkpoint Format" section below).
 
@@ -151,11 +202,13 @@ If `context/design.md` does not contain `## Parallel Execution Plan`, execute th
 For each phase in the declared order:
 
 1. **Announce:** "Invoking [phase.name] agent — [one-sentence reason]."
-2. Invoke `phase.skill` via the Task tool, passing all `phase.inputs` as context.
-3. Wait for completion.
-4. Verify `phase.output` exists in `context/`. If absent: apply retry_rules (see below). If no retry rule applies: STOP and report.
-5. Log START and END to `context/run.log`.
-6. **Checkpoint:** Use the structured checkpoint format (see "Checkpoint Format" section below). Ask the user to confirm before advancing.
+2. Read the skill file content: `skills/mas-[phase.skill]/SKILL.md` (check `.mas/skills/mas-[agent].md` first for project-local overrides).
+3. Prepare Task prompt: skill content + all `phase.inputs` file paths + `phase.output` path + project directory.
+4. Call Task tool with the prepared prompt.
+5. Wait for completion.
+6. Verify `phase.output` exists in `context/`. If absent: apply retry_rules (see below). If no retry rule applies: STOP and report.
+7. Log START and END to `context/run.log`.
+8. **Checkpoint:** Use the structured checkpoint format (see "Checkpoint Format" section below). Ask the user to confirm before advancing.
 
 ---
 
@@ -354,7 +407,7 @@ This is the final checkpoint — no continuation needed.
 ## Orchestration Principles
 
 - **Transparency first:** Announce every agent invocation with a one-sentence reason before invoking it.
-- **No silent failures:** If a skill invocation returns nothing or an error, log it, report it to the user, and stop.
+- **No silent failures:** If a Task invocation returns nothing or an error, log it, report it to the user, and stop.
 - **Checkpoints are mandatory:** Do not skip any checkpoint. User confirmation is required at each phase boundary.
 - **Context files are the contract:** Agents communicate only through files in `context/`. Never pass information through memory or inline text between phases.
 - **Self-improvement is bounded:** Reflect phase edits must be justified by evidence from `context/run.log` and the output files. Do not speculate.

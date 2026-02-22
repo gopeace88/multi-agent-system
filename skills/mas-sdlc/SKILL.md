@@ -11,6 +11,8 @@ mas-sdlc defines the software development lifecycle pipeline that mas-core execu
 
 **Instruction to mas-core:** Load this pipeline definition and execute it according to the mas-core execution engine rules.
 
+**Agent invocation:** The orchestrator invokes each agent via Task tool (fresh subagent). The skill content for each agent is passed directly in the Task prompt. Agents do not load their own skill files — the orchestrator reads `skills/mas-[agent]/SKILL.md` and provides the instructions inline.
+
 ---
 
 ## Pipeline Definition
