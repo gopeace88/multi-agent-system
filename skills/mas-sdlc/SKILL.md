@@ -118,6 +118,58 @@ The DevOps agent stages and commits all verified source files with a descriptive
 
 ---
 
+## Checkpoint Summary Format (SDLC-specific)
+
+These definitions tell mas-core what a "good summary" looks like for each SDLC phase checkpoint. Use these as the 3–5 line body of the structured checkpoint block.
+
+### Phase 1 — PM
+
+```
+Must 요구사항: N개
+Won't (범위 밖): [항목 목록 또는 "없음"]
+성공 기준: N개
+```
+
+### Phase 2 — Architect
+
+```
+기술 스택: [언어, 프레임워크, DB 등]
+파일/컴포넌트 수: N개
+구현 순서: [1→2→3 순서 요약]
+```
+
+### Phase 3 — Developer
+
+```
+생성/수정된 파일: N개 ([대표 파일 1~3개 나열])
+테스트: N개 통과 / N개 실패
+```
+
+### Phase 4 — QA
+
+```
+통과: N개 / 실패: N개
+[실패 항목이 있으면 한 줄씩: "- [테스트명]: [실패 원인 한 줄]"]
+판정: PASS / FAIL
+```
+
+### Phase 5 — DevOps
+
+```
+커밋 해시: [short hash]
+커밋 메시지: "[message]"
+커밋된 파일: N개
+```
+
+### Phase 6 — Reflect
+
+```
+개선 사항: [변경 내용 요약, 또는 "변경 없음"]
+수정된 스킬 파일: [파일 목록, 또는 "없음"]
+```
+
+---
+
 ## Retry Rules (SDLC-specific)
 
 ```

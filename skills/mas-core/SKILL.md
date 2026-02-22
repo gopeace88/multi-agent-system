@@ -142,7 +142,7 @@ Each parallel agent's Task prompt must include:
 3. The specific `output` file path it must write.
 4. Paths to all input files it needs.
 
-**Checkpoint after each stage:** Display a summary of outputs produced. Ask: "Stage [X] complete — continue? (y/n)"
+**Checkpoint after each stage:** Use the structured checkpoint format (see "Checkpoint Format" section below).
 
 ### Mode B — Sequential Fallback (no plan)
 
@@ -155,7 +155,7 @@ For each phase in the declared order:
 3. Wait for completion.
 4. Verify `phase.output` exists in `context/`. If absent: apply retry_rules (see below). If no retry rule applies: STOP and report.
 5. Log START and END to `context/run.log`.
-6. **Checkpoint:** Display the checkpoint_msg from the phase definition. Show a 3–5 line summary of the output file. Ask the user to confirm before advancing.
+6. **Checkpoint:** Use the structured checkpoint format (see "Checkpoint Format" section below). Ask the user to confirm before advancing.
 
 ---
 
@@ -166,10 +166,107 @@ When a phase fails (its declared output is absent or contains a FAIL marker):
 1. Look up `retry_rules` in the pipeline definition.
 2. If `on_phase_fail` matches the current phase id:
    a. Increment attempt counter (starts at 1).
-   b. If `attempt < max_attempts`: re-invoke `retry_skill` with the original inputs PLUS `append_inputs`.
+   b. If `attempt < max_attempts`: display the QA failure prompt (see "Retry UX" section below) and wait for user choice before re-invoking.
    c. Log each retry: `[TIMESTAMP] [MAS] RETRY: phase=[id] attempt=N/M skill=[retry_skill]`
-3. If `attempt == max_attempts` and still failing: **STOP**. Do not proceed. Output the full contents of all relevant context/ files to the user and ask how to proceed.
+3. If `attempt == max_attempts` and still failing: **STOP**. Display the max-failures prompt (see "Retry UX" section below) and wait for user choice.
 4. If no matching retry rule: **STOP** immediately and report the failure.
+
+---
+
+## Retry UX
+
+### On each QA failure (attempt N of max_attempts)
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚠️  QA 실패 (시도 N/3)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+실패 원인:
+  [failure summary from qa-report.md]
+
+선택:
+  auto     — Developer 자동 재호출 (권장)
+  manual   — 직접 수정 후 QA 재실행
+  skip     — QA 실패 무시하고 DevOps 진행 (비권장)
+  abort    — 중단
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+Handle each choice:
+- `auto` → re-invoke `retry_skill` with original inputs PLUS `append_inputs`. (Default if user presses Enter.)
+- `manual` → pause and wait; when user signals ready, re-run QA only (skip Developer).
+- `skip` → log the skip to `context/run.log` with a WARNING marker, then proceed to the next phase.
+- `abort` → stop the pipeline gracefully and show what was saved in `context/`.
+
+### After max_attempts failures
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ QA 3회 실패 — 수동 개입 필요
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+실패 내용: [qa-report.md 요약]
+로그: context/run.log
+
+무엇을 도와드릴까요?
+  1 — 실패 원인 자세히 분석
+  2 — 특정 테스트만 건너뛰기
+  3 — 전체 Developer 단계 다시 시작
+  4 — 중단
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+Handle each choice:
+- `1` → print the full contents of `context/qa-report.md` and `context/run.log`.
+- `2` → ask the user which tests to skip; update the QA invocation accordingly and re-run QA.
+- `3` → reset the attempt counter to 1 and restart the Developer phase from scratch.
+- `4` → stop gracefully.
+
+---
+
+## Progress Header
+
+At the very start of every phase announcement, before invoking the agent, display a progress bar showing where the current phase sits in the total pipeline:
+
+```
+[■■■□□□] Phase 3/6 — Developer
+```
+
+Rules:
+- Use `■` for each phase already completed (including the current one being announced).
+- Use `□` for each phase not yet started.
+- The total bar length equals the total number of phases (including Reflect).
+- Show the current phase number and name after the bar.
+- Example for a 6-phase pipeline (5 SDLC phases + Reflect) at Phase 3: `[■■■□□□] Phase 3/6 — Developer`
+
+---
+
+## Checkpoint Format
+
+Use this format at every phase completion checkpoint (both Mode A and Mode B):
+
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+✅ Phase N 완료 — [Agent Name]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[3–5줄 결과 요약 — use the SDLC-specific summary format from mas-sdlc if available]
+
+다음 단계: Phase N+1 — [Agent Name] ([what it will do in one sentence])
+
+선택:
+  y        — 계속 진행
+  n        — 여기서 중단
+  r        — 이 단계 재실행 (다른 결과 원할 때)
+  e: [내용] — 수정 요청 후 재실행 (예: "e: Python 대신 Go 사용")
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+Handle each choice:
+- `y` → proceed to next phase.
+- `n` → stop gracefully; show the list of files saved in `context/` so far.
+- `r` → re-run the current phase from scratch (do not advance the phase counter).
+- `e: <내용>` → append the user's note as a comment to the current phase's output context file, then re-run the phase from scratch.
+
+For the final phase (Reflect), omit the "다음 단계" line. The checkpoint message is instead: "모든 단계 완료."
 
 ---
 
